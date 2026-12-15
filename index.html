@@ -6,6 +6,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini-Chars 2D</title>
+<meta name="theme-color" content="#1b1d1a">
+<script>
+/* Appli installable (PWA) : seulement sur le vrai site (GitHub Pages) ou en test local,
+   car ailleurs (claude.ai) les fichiers manifest / sw.js / icônes n'existent pas. */
+(function () {
+  const h = location.hostname;
+  window.__siteAppli = location.protocol === "https:" && h.endsWith("github.io") || h === "localhost" || h === "127.0.0.1";
+  window.__invitationInstall = null;
+  addEventListener("beforeinstallprompt", e => {          // Chrome dit « on peut installer » : on garde l'invitation pour notre bouton
+    e.preventDefault(); window.__invitationInstall = e; dispatchEvent(new Event("appli-installable"));
+  });
+  if (!window.__siteAppli) return;
+  for (const [rel, href] of [["manifest", "manifest.webmanifest"], ["apple-touch-icon", "apple-touch-icon.png"], ["icon", "icone-192.png"]]) {
+    const l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l);
+  }
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
 <meta name="claude:search" content="Jeu de chars 2D vu de dessus, jouable dans le navigateur au clavier ou à la manette. Contre des bots, à plusieurs sur le même écran ou en ligne avec un salon, des votes et un hôte. Modes élimination, roi de la colline et capture du drapeau, classes de chars, barils explosifs briques dorées qui cachent des bonus ou des pièges, et cinq cartes : classique, forêt, ville, champ et désert, aux décors destructibles bloc par bloc. Arène avec murs d'acier, briques destructibles, buissons et obus qui rebondissent, dans l'esprit de Combat ou Battle City.">
 <style>
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -287,6 +305,13 @@
   @keyframes pieces-gagnees { 30% { transform: scale(1.25); background: #6b5a14; } }
   .code-promo { display: flex; gap: 6px; margin: 2px 0 8px; }
   .code-promo input { flex: 1; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #55594f; background: #151713; color: #e8e4d8; }
+  .sauvegarde { margin: 0 0 8px; border: 1px solid #3c4038; border-radius: 8px; padding: 6px 10px; background: #1a1c18; }
+  .sauvegarde summary { cursor: pointer; font-weight: 700; color: #cfd8c4; }
+  .sauvegarde .note { margin: 6px 0; }
+  .sauvegarde textarea { width: 100%; box-sizing: border-box; font: 12px/1.35 ui-monospace, monospace; padding: 6px 8px; border-radius: 6px;
+    border: 1px solid #55594f; background: #151713; color: #e8e4d8; resize: vertical; word-break: break-all; margin-bottom: 6px; }
+  .sauvegarde button:disabled { opacity: .45; cursor: not-allowed; }
+  .fichier-sauvegarde { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #55594f; background: #2a2d26; color: #e8e4d8; cursor: pointer; }
   .code-promo button { font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid #ffd166; background: #c9a227; color: #1b1d1a; font-weight: 700; cursor: pointer; }
 
   /* Menu en 2 pages */
@@ -664,6 +689,9 @@
       </div>
       <span class="titre">Commandes tactiles (joystick à l'écran, pour téléphone et tablette)</span>
       <div class="seg" data-opt="tactile"><button data-v="auto">Auto (si l'écran est tactile)</button><button data-v="oui">Toujours</button><button data-v="non">Jamais</button></div>
+      <span class="titre">Appli sur le téléphone</span>
+      <div class="seg"><button id="installer-appli" type="button">📲 Installer comme une appli</button></div>
+      <p class="note" id="info-installation"></p>
       <span class="titre">Nouveautés</span>
       <div class="seg"><button class="ouvrir-nouveautes" type="button">📜 Voir les nouveautés (changelog) — <span class="numero-version"></span></button></div>
       <details class="infos">
@@ -733,6 +761,21 @@
         <input id="champ-code-promo" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Tapez un code ici">
         <button id="valider-code-promo" type="button">Utiliser</button>
       </div>
+      <details class="sauvegarde" id="bloc-sauvegarde">
+        <summary>💾 Sauvegarde : garder ou transférer mes pièces (code de sauvegarde)</summary>
+        <p class="note">Le code contient vos pièces, améliorations, skins, objets et coffres ouverts. Gardez-le (ou téléchargez-le),
+          puis collez-le sur un autre appareil ou après avoir vidé le navigateur. Un code modifié à la main est refusé.</p>
+        <div class="code-promo">
+          <button id="creer-sauvegarde" type="button">📤 Créer mon code</button>
+          <button id="copier-sauvegarde" type="button" disabled>📋 Copier</button>
+          <button id="telecharger-sauvegarde" type="button" disabled>⬇ Télécharger (.txt)</button>
+        </div>
+        <textarea id="texte-sauvegarde" rows="3" spellcheck="false" autocomplete="off" placeholder="Votre code apparaîtra ici… ou collez ici un code pour le charger."></textarea>
+        <div class="code-promo">
+          <button id="charger-sauvegarde" type="button">📥 Charger ce code</button>
+          <label class="fichier-sauvegarde">📂 Ouvrir un fichier .txt<input id="fichier-sauvegarde" type="file" accept=".txt,text/plain" hidden></label>
+        </div>
+      </details>
       <div class="seg" id="garage-onglets">
         <button type="button" data-g="ameliorations">🔧 Améliorations</button><button type="button" data-g="skins">🎨 Skins</button><button type="button" data-g="objets">🎩 Objets</button><button type="button" data-g="coffres">🎁 Coffres</button>
       </div>
@@ -2171,9 +2214,9 @@ function garageVide() {
   return { pieces: 0, niveaux: { moteur: 0, chenilles: 0, chargeur: 0, blindage: 0 }, skins: ["aucun"], skin: "aucun",
            objets: ["aucun"], objet: "aucun", victoires: 0, parties: 0, total: 0, codes: [], coffres: 0 };
 }
-let garage = garageVide();
-try {                                                     // on relit le garage, en vérifiant tout (les données peuvent être abîmées)
-  const g = JSON.parse(localStorage.getItem("minichars-garage") || "null");
+// Transforme des données lues (localStorage ou code de sauvegarde) en garage propre : tout est vérifié
+function garageDepuis(g) {
+  const garage = garageVide();
   if (g && typeof g === "object") {
     garage.pieces = Math.max(0, Math.floor(Number(g.pieces) || 0));
     for (const k in garage.niveaux) garage.niveaux[k] = Math.max(0, Math.min(3, Math.floor(Number(g.niveaux && g.niveaux[k]) || 0)));
@@ -2185,7 +2228,38 @@ try {                                                     // on relit le garage,
     if (Array.isArray(g.codes)) garage.codes = g.codes.filter(n => CODES_CADEAUX[n]);
     garage.coffres = Math.max(0, Math.floor(Number(g.coffres) || 0));
   }
-} catch (e) {}
+  return garage;
+}
+let garage = garageVide();
+try { garage = garageDepuis(JSON.parse(localStorage.getItem("minichars-garage") || "null")); } catch (e) {}
+
+/* ---------- CODE DE SAUVEGARDE ----------
+   Le garage est transformé en texte (JSON → base64), puis on ajoute un « sceau » :
+   une empreinte calculée à partir du texte et d'un sel caché. Si quelqu'un change
+   une seule lettre du code (pour se donner des pièces), le sceau ne correspond plus
+   et le code est refusé. Ce n'est pas inviolable (le sel est dans ce fichier),
+   mais il faut lire le code source du jeu pour tricher. */
+const SEL_SAUVEGARDE = "mini-chars|fablab|" + [83, 117, 115, 104, 105].map(c => String.fromCharCode(c)).join("") + "|2026";
+function sceau(texte) {                                   // empreinte « cyrb53 » : 53 bits, rapide, change complètement si 1 lettre change
+  const str = SEL_SAUVEGARDE + texte;
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36).toUpperCase().padStart(11, "0");
+}
+function creerCodeSauvegarde() {
+  const donnees = { ...garage, date: new Date().toISOString().slice(0, 10) };
+  const texte = btoa(JSON.stringify(donnees)).replace(/=+$/, "");
+  return "MC1-" + texte + "-" + sceau(texte);
+}
+function lireCodeSauvegarde(code) {                       // renvoie { garage } ou { erreur }
+  const m = String(code).replace(/\s+/g, "").match(/^MC1-([A-Za-z0-9+/]+)-([0-9A-Z]{11})$/);
+  if (!m) return { erreur: "❌ Ce n'est pas un code de sauvegarde (il commence par « MC1- »)." };
+  if (sceau(m[1]) !== m[2]) return { erreur: "🔒 Code refusé : il a été modifié ou recopié avec une erreur." };
+  try { const g = JSON.parse(atob(m[1])); return { garage: garageDepuis(g), date: typeof g.date === "string" ? g.date.slice(0, 10) : "" }; }
+  catch (e) { return { erreur: "❌ Code abîmé : impossible de le lire." }; }
+}
 function sauverGarage() { try { localStorage.setItem("minichars-garage", JSON.stringify(garage)); } catch (e) {} majPiecesMenu(); }
 let piecesAffichees = null;
 function majPiecesMenu() {
@@ -5489,6 +5563,12 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.6", date: "15 décembre 2026", titre: "Sauvegarde et appli pour téléphone", points: [
+    "📲 Le jeu s'installe comme une appli : Paramètres → « Installer comme une appli » (ou menu ⋮ de Chrome → « Installer l'application »). Icône sur l'écran d'accueil, plein écran, et il s'ouvre même sans Internet (pour jouer contre les bots).",
+    "Garage → « 💾 Sauvegarde » : créez un code (ou un fichier .txt) qui contient vos pièces, améliorations, skins, objets et coffres.",
+    "Collez-le sur un autre appareil (ou après avoir vidé le navigateur) pour tout retrouver : on vous demande confirmation avant de remplacer le garage.",
+    "Le code est scellé : si on change une seule lettre pour se donner des pièces, il est refusé."
+  ] },
   { v: "2.5", date: "15 décembre 2026", titre: "Les coffres mystère", points: [
     "🎁 Nouvel onglet « Coffres » au garage : ouvrez un coffre mystère (150 pièces) !",
     "✨ 7 objets exclusifs, introuvables ailleurs : Bonhomme de neige, Ballon rouge, Champignon (communs), Chat, Fusée (rares)… et Dragon, Diamant (LÉGENDAIRES).",
@@ -5759,6 +5839,73 @@ document.getElementById("fermer-garage").addEventListener("click", fermerGarage)
 document.getElementById("garage-onglets").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; ongletGarage = b.dataset.g; majGarage();
 });
+// --- Installer le jeu comme une appli (PWA) ---
+{
+  const bouton = document.getElementById("installer-appli"), info = document.getElementById("info-installation");
+  const dejaInstallee = () => matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches;
+  function majBoutonInstall() {
+    if (dejaInstallee()) { bouton.textContent = "✔ Le jeu est déjà installé (vous jouez dans l'appli)"; bouton.disabled = true; }
+    else if (window.__invitationInstall) bouton.textContent = "📲 Installer l'appli maintenant";
+  }
+  addEventListener("appli-installable", majBoutonInstall);
+  addEventListener("appinstalled", () => { window.__invitationInstall = null; info.textContent = "✔ Appli installée ! Elle est sur l'écran d'accueil."; });
+  bouton.addEventListener("click", async () => {
+    if (!window.__siteAppli) {
+      info.innerHTML = "Pour l'installer, ouvrez le jeu sur son site : <b>sushidev19.github.io/mini-chars-2d</b> (dans Chrome sur Android).";
+      return;
+    }
+    const inv = window.__invitationInstall;
+    if (inv) {
+      inv.prompt(); const choix = await inv.userChoice; window.__invitationInstall = null;
+      info.textContent = choix.outcome === "accepted" ? "✔ Installation en cours…" : "Installation annulée. Vous pourrez recommencer plus tard.";
+      return;
+    }
+    info.innerHTML = "Votre navigateur ne propose pas le bouton direct. Sur <b>Android (Chrome)</b> : menu <b>⋮</b> en haut à droite → "
+      + "<b>« Installer l'application »</b> (ou « Ajouter à l'écran d'accueil »). Sur <b>iPhone (Safari)</b> : bouton Partager → « Sur l'écran d'accueil ».";
+  });
+  majBoutonInstall();
+}
+// --- Le bloc « Sauvegarde » du garage ---
+{
+  const zone = document.getElementById("texte-sauvegarde"), msg = () => document.getElementById("garage-message");
+  const bCopier = document.getElementById("copier-sauvegarde"), bTelecharger = document.getElementById("telecharger-sauvegarde");
+  const bCharger = document.getElementById("charger-sauvegarde");
+  let attenteConfirmation = null;                          // on demande de cliquer 2 fois avant d'écraser le garage
+  function annulerConfirmation() { attenteConfirmation = null; bCharger.textContent = "📥 Charger ce code"; }
+  document.getElementById("creer-sauvegarde").addEventListener("click", () => {
+    zone.value = creerCodeSauvegarde(); bCopier.disabled = bTelecharger.disabled = false; annulerConfirmation();
+    zone.select(); msg().textContent = "✔ Code créé (" + garage.pieces + " pièces). Copiez-le ou téléchargez-le pour le garder.";
+  });
+  bCopier.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(zone.value); msg().textContent = "📋 Code copié ! Collez-le dans un message ou un fichier pour le garder."; }
+    catch (e) { zone.select(); msg().textContent = "Sélectionné : faites Ctrl+C (ou appui long → Copier) pour le copier."; }
+  });
+  bTelecharger.addEventListener("click", () => {
+    const lien = document.createElement("a");
+    lien.href = URL.createObjectURL(new Blob([zone.value + "\n"], { type: "text/plain" }));
+    lien.download = "mini-chars-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".txt";
+    document.body.appendChild(lien); lien.click(); lien.remove(); setTimeout(() => URL.revokeObjectURL(lien.href), 2000);
+    msg().textContent = "⬇ Fichier de sauvegarde téléchargé.";
+  });
+  zone.addEventListener("input", () => { bCopier.disabled = bTelecharger.disabled = true; annulerConfirmation(); });
+  bCharger.addEventListener("click", () => {
+    const r = lireCodeSauvegarde(zone.value);
+    if (r.erreur) { annulerConfirmation(); msg().textContent = r.erreur; son(160, 0.2, "sawtooth", 0.04, 90); return; }
+    const resume = r.garage.pieces + " pièces, " + (r.garage.skins.length - 1) + " skin(s), " + (r.garage.objets.length - 1) + " objet(s)" + (r.date ? " (sauvegarde du " + r.date + ")" : "");
+    if (attenteConfirmation !== zone.value) {               // 1er clic : on prévient
+      attenteConfirmation = zone.value; bCharger.textContent = "⚠ Oui, remplacer mon garage";
+      msg().textContent = "Ce code contient " + resume + ". Il remplacera votre garage actuel (" + garage.pieces + " pièces). Cliquez encore pour confirmer.";
+      return;
+    }
+    garage = r.garage; sauverGarage(); annulerConfirmation(); zone.value = ""; essai = { skin: null, objet: null };
+    majGarage(); melodieArcEnCiel(); msg().textContent = "✔ Sauvegarde chargée : " + resume + ".";
+  });
+  document.getElementById("fichier-sauvegarde").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 20000) { msg().textContent = "❌ Ce fichier est trop gros pour être une sauvegarde."; return; }
+    zone.value = (await f.text()).trim(); annulerConfirmation(); bCharger.click();
+  });
+}
 majPiecesMenu();
 
 /* ---------- 11 d. LE MENU SECRET (touche F2) ----------
