@@ -418,6 +418,27 @@
     #suivant { min-height: 44px; margin: 6px 0; font-size: 22px; }
     .raccourcis { margin-bottom: 2px; gap: 5px; } .raccourcis button { min-height: 36px; font-size: 12.5px; padding: 3px; }
   }
+  /* ===== Page sans défilement : la ligne du haut, puis le jeu sur tout le reste de l'écran =====
+     « container-type: size » permet au jeu de connaître la place disponible (unités cqw / cqh) :
+     il prend la plus grande taille en 3:2 qui tient (largeur 100 cqw ou hauteur 100 cqh). */
+  html, body { height: 100%; }
+  body { height: 100vh; height: 100dvh; overflow: hidden; padding: 0 !important; display: flex; flex-direction: column; box-sizing: border-box; }
+  .entete { flex: none; width: 100% !important; max-width: none !important; min-width: 0 !important; margin: 0 !important;
+    padding: 6px 14px; box-sizing: border-box; }
+  .ligne-jeu { flex: 1 1 auto; min-height: 0; width: 100%; align-items: stretch; padding: 0 10px 10px; box-sizing: border-box; }
+  .zone { flex: 1 1 auto; width: auto !important; min-width: 0 !important; max-width: none !important; height: 100%;
+    display: flex; align-items: center; justify-content: center; container-type: size; }
+  body:not(.accueil):not(.plein-mobile) .zone:not(:fullscreen) #jeu { width: min(100cqw, 150cqh); height: auto; aspect-ratio: 3 / 2; }
+  #webcam-boite, #editeur-boite { max-height: 100%; overflow: auto; align-self: center; }
+  #menu, .voile { border-radius: 12px; }
+  details.infos { margin: 10px 0 4px; border: 1px solid #3b4035; border-radius: 10px; background: #1f221c; }
+  details.infos summary { cursor: pointer; padding: 9px 12px; font-weight: 600; color: #ffd166; list-style-position: inside; }
+  details.infos[open] summary { border-bottom: 1px solid #3b4035; }
+  details.infos .aide { margin: 0; padding: 10px; max-width: none; box-sizing: border-box; }
+  @media (max-width: 760px) {
+    .ligne-jeu { flex-direction: column; }
+    #webcam-boite, #editeur-boite { max-height: 38%; width: 100%; }
+  }
 </style>
 </head>
 <body class="accueil">
@@ -628,6 +649,50 @@
       <div class="seg" data-opt="tactile"><button data-v="auto">Auto (si l'écran est tactile)</button><button data-v="oui">Toujours</button><button data-v="non">Jamais</button></div>
       <span class="titre">Nouveautés</span>
       <div class="seg"><button class="ouvrir-nouveautes" type="button">📜 Voir les nouveautés (changelog) — <span class="numero-version"></span></button></div>
+      <details class="infos">
+        <summary>ℹ️ Aide et infos : commandes, manettes, webcam, bonus…</summary>
+<div class="aide">
+  <div class="carte"><b>Sur téléphone ou tablette</b><br>
+    Posez le pouce gauche n'importe où dans la moitié gauche : un joystick apparaît, glissez vers la direction voulue.
+    Pouce droit sur « FEU » (gardez appuyé pour tirer en continu). ☰ : retour au menu. Tournez l'appareil en paysage.
+    Réglage dans ⚙️ Paramètres → Commandes tactiles.</div>
+  <div class="carte"><b>Pièces et garage</b><br>
+    Chaque manche terminée rapporte des pièces 🪙 (plus si vous gagnez, et selon la difficulté des bots).
+    Dans le menu → « Garage » : améliorez moteur, chenilles, chargeur et blindage (3 niveaux chacun),
+    achetez des skins et des objets pour votre char. En ligne, les autres voient votre skin et votre objet.</div>
+  <div class="carte"><b>Éditeur de cartes</b><br>
+    Menu → « ✏️ Éditeur de cartes ». Choisissez un élément, peignez sur la carte (clic gauche), gommez (clic droit).
+    Placez les départs 1 à 8, puis « Tester » et « Enregistrer » : la carte apparaît dans le menu.
+    « Copier le code » permet de l'envoyer à un ami, qui la charge avec « Coller un code ».</div>
+  <div class="carte"><b>Commandes au clavier</b><br>
+    J1 : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Espace</kbd><br>
+    J2 : flèches + <kbd>Entrée</kbd><br>
+    J3 : <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> + <kbd>U</kbd><br>
+    J4 : pavé num. <kbd>8</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd> + <kbd>0</kbd></div>
+  <div class="carte"><b>Webcam</b><br>
+    Dans ⚙️ Paramètres, activez « Avec les mains » : un panneau s'ouvre à côté du jeu. 3 façons de piloter :
+    <b style="font:inherit;color:inherit">Joystick</b> (la main indique la direction), <b style="font:inherit;color:inherit">Volant</b> (pencher la main)
+    ou <b style="font:inherit;color:inherit">Croix</b>. Poing fermé : tirer. « Recentrer » cale le point d'arrêt sur votre position confortable.
+    L'image ne quitte pas votre ordinateur. Ne marche pas dans claude.ai (caméra bloquée) : utilisez tiiny.host.</div>
+  <div class="carte"><b>Manettes</b><br>
+    La manette n°1 pilote J1, la n°2 J2, etc. Stick gauche ou croix pour bouger, bouton A (ou gâchette droite) pour tirer.
+    Appuyez sur un bouton pour que le navigateur la détecte.</div>
+  <div class="carte"><b>Partie</b><br>
+    <kbd>P</kbd> pause (sauf en ligne) — <kbd>R</kbd> nouvelle manche — <kbd>Échap</kbd> menu<br>
+    <kbd>G</kbd> passer de la 2D à la fausse 3D — <kbd>F</kbd> plein écran<br>
+    Cliquez sur le jeu si les touches ne répondent pas.</div>
+  <div class="carte"><b>Modes et chars</b><br>
+    Roi de la colline : ayez le plus de chars dans le cercle du centre. Drapeau : ramenez le drapeau adverse à votre base (le vôtre doit y être).
+    Chars : léger, moyen, lourd, artilleur (tir en cloche, le cercle montre où l'obus tombe). Les barils rouges explosent !</div>
+  <div class="carte"><b>Cartes</b><br>
+    Classique, Forêt, Ville, Champ, Désert. Les buissons cachent les chars. Presque tout le reste se détruit, bloc par bloc : bottes rondes, clôtures et cactus (1 coup),
+    briques, caisses, planches et blocs de foin (2), troncs (3), béton et rochers (4). L'eau bloque les chars mais pas les obus.</div>
+  <div class="carte"><b>Briques dorées</b><br>
+    Cassez les briques aux fissures dorées : un objet en sort ! Bonus : clé (réparation), nitro, bouclier, tir rapide,
+    obus rebondissants, cœur. Mais parfois un malus : bombe, herse à pics, boue…<br>
+    3 obus vident une barre de vie. Les obus rebondissent une fois sur l'acier.</div>
+</div>
+      </details>
       <div class="bas-menu"><button id="fermer-parametres" type="button" class="bouton">Retour au menu</button></div>
     </div>
   </div>
@@ -815,48 +880,6 @@
   </div>
   <p id="ed-message"></p>
 </aside>
-</div>
-
-<div class="aide">
-  <div class="carte"><b>Sur téléphone ou tablette</b><br>
-    Posez le pouce gauche n'importe où dans la moitié gauche : un joystick apparaît, glissez vers la direction voulue.
-    Pouce droit sur « FEU » (gardez appuyé pour tirer en continu). ☰ : retour au menu. Tournez l'appareil en paysage.
-    Réglage dans ⚙️ Paramètres → Commandes tactiles.</div>
-  <div class="carte"><b>Pièces et garage</b><br>
-    Chaque manche terminée rapporte des pièces 🪙 (plus si vous gagnez, et selon la difficulté des bots).
-    Dans le menu → « Garage » : améliorez moteur, chenilles, chargeur et blindage (3 niveaux chacun),
-    achetez des skins et des objets pour votre char. En ligne, les autres voient votre skin et votre objet.</div>
-  <div class="carte"><b>Éditeur de cartes</b><br>
-    Menu → « ✏️ Éditeur de cartes ». Choisissez un élément, peignez sur la carte (clic gauche), gommez (clic droit).
-    Placez les départs 1 à 8, puis « Tester » et « Enregistrer » : la carte apparaît dans le menu.
-    « Copier le code » permet de l'envoyer à un ami, qui la charge avec « Coller un code ».</div>
-  <div class="carte"><b>Commandes au clavier</b><br>
-    J1 : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> + <kbd>Espace</kbd><br>
-    J2 : flèches + <kbd>Entrée</kbd><br>
-    J3 : <kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> + <kbd>U</kbd><br>
-    J4 : pavé num. <kbd>8</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd> + <kbd>0</kbd></div>
-  <div class="carte"><b>Webcam</b><br>
-    Activez « Avec les mains » dans le menu : un panneau s'ouvre à côté du jeu. 3 façons de piloter :
-    <b style="font:inherit;color:inherit">Joystick</b> (la main indique la direction), <b style="font:inherit;color:inherit">Volant</b> (pencher la main)
-    ou <b style="font:inherit;color:inherit">Croix</b>. Poing fermé : tirer. « Recentrer » cale le point d'arrêt sur votre position confortable.
-    L'image ne quitte pas votre ordinateur. Ne marche pas dans claude.ai (caméra bloquée) : utilisez tiiny.host.</div>
-  <div class="carte"><b>Manettes</b><br>
-    La manette n°1 pilote J1, la n°2 J2, etc. Stick gauche ou croix pour bouger, bouton A (ou gâchette droite) pour tirer.
-    Appuyez sur un bouton pour que le navigateur la détecte.</div>
-  <div class="carte"><b>Partie</b><br>
-    <kbd>P</kbd> pause (sauf en ligne) — <kbd>R</kbd> nouvelle manche — <kbd>Échap</kbd> menu<br>
-    <kbd>G</kbd> passer de la 2D à la fausse 3D — <kbd>F</kbd> plein écran<br>
-    Cliquez sur le jeu si les touches ne répondent pas.</div>
-  <div class="carte"><b>Modes et chars</b><br>
-    Roi de la colline : ayez le plus de chars dans le cercle du centre. Drapeau : ramenez le drapeau adverse à votre base (le vôtre doit y être).
-    Chars : léger, moyen, lourd, artilleur (tir en cloche, le cercle montre où l'obus tombe). Les barils rouges explosent !</div>
-  <div class="carte"><b>Cartes</b><br>
-    Classique, Forêt, Ville, Champ, Désert. Les buissons cachent les chars. Presque tout le reste se détruit, bloc par bloc : bottes rondes, clôtures et cactus (1 coup),
-    briques, caisses, planches et blocs de foin (2), troncs (3), béton et rochers (4). L'eau bloque les chars mais pas les obus.</div>
-  <div class="carte"><b>Briques dorées</b><br>
-    Cassez les briques aux fissures dorées : un objet en sort ! Bonus : clé (réparation), nitro, bouclier, tir rapide,
-    obus rebondissants, cœur. Mais parfois un malus : bombe, herse à pics, boue…<br>
-    3 obus vident une barre de vie. Les obus rebondissent une fois sur l'acier.</div>
 </div>
 
 <script>
@@ -5174,6 +5197,9 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.2", date: "15 décembre 2026", titre: "Le jeu en grand", points: [
+    "🖥️ Le jeu remplit tout l'écran : il s'agrandit sur les grands écrans, et la page ne défile plus.",
+    "ℹ️ L'aide (commandes, manettes, webcam, bonus…) est rangée dans ⚙️ Paramètres → « Aide et infos »." ] },
   { v: "2.1", date: "15 décembre 2026", titre: "Version mobile", points: [
     "📱 On peut jouer sur téléphone et tablette : un joystick apparaît sous le pouce gauche, le bouton FEU est à droite.",
     "🖐️ En partie, le jeu prend tout l'écran ; tournez l'appareil en paysage pour plus de place.",
