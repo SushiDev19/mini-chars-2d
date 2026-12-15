@@ -1818,6 +1818,7 @@ function exploser(x, y, couleur, nombre) {
 // duel = vrai si le tireur ET la victime sont arc-en-ciel : là, la protection ne marche pas !
 const duelArcEnCiel = (victime, tireur) => !!tireur && victime.arcEnCiel > 0 && tireur.arcEnCiel > 0 && victime.invincible <= 0;
 function blesserChar(ch, x, y, degats = DEGATS_OBUS, duel = false, tireur = null) {
+  if (config.nuit !== "non" && ch.ia && tireur && tireur !== ch) ch.ia.derniereVue = { x: tireur.x, y: tireur.y, t: 2.5 };
   if (ch.arcEnCiel > 0 && !duel) { exploser(x, y, `hsl(${Math.random() * 360},95%,65%)`, 6); return; }   // invincible !
   if (duel) for (let k = 0; k < 3; k++) exploser(x, y, `hsl(${Math.random() * 360},95%,62%)`, 6);     // étincelles arc-en-ciel
   ch.pv -= degats; ch.flash = 0.12;
@@ -2590,8 +2591,35 @@ function destinationBot(ch, ennemis) {
     }
     return { x: leurDrapeau.x, y: leurDrapeau.y };                                              // à l'attaque
   }
+  if (config.nuit !== "non") return destinationNuit(ch);
   const e = plusProche();
   return e ? { x: e.x, y: e.y } : null;   // élimination : on chasse l'ennemi le plus proche
+}
+/* La nuit, un bot ne connaît pas la position des ennemis :
+   - s'il en a vu un il y a peu (ou s'il vient d'être touché), il va fouiller cet endroit ;
+   - sinon il patrouille : il choisit une case libre au hasard et y va, puis en choisit une autre. */
+function destinationNuit(ch) {
+  const m = ch.ia;
+  if (m.derniereVue) return { x: m.derniereVue.x, y: m.derniereVue.y };
+  const arrive = m.patrouille && Math.hypot(m.patrouille.x - ch.x, m.patrouille.y - ch.y) < 40;
+  if (!m.patrouille || arrive || m.patrouilleT <= 0) {
+    for (let essai = 0; essai < 60; essai++) {
+      const l = 1 + Math.floor(Math.random() * (LIGNES - 2)), c = 1 + Math.floor(Math.random() * (COLONNES - 2));
+      if (carte[l][c] === "." || carte[l][c] === "v") { m.patrouille = { x: c * TAILLE + 16, y: l * TAILLE + 16 }; break; }
+    }
+    m.patrouilleT = 8 + Math.random() * 4;            // au bout de 8 à 12 s, il change d'idée
+  }
+  return m.patrouille || null;
+}
+// Est-ce que la lumière du char « ch » éclaire « cible » ? (son cercle, et ses phares en mode « Nuit avec phares »)
+function eclairePar(ch, cible) {
+  const d = Math.hypot(cible.x - ch.x, cible.y - ch.y);
+  if (d < (config.nuit === "noire" ? 78 : 88) + RAYON_CHAR * 0.5) return true;
+  if (config.nuit === "phares" && d < PORTEE_PHARES) {
+    const ecart = Math.abs(normaliserAngle(Math.atan2(cible.y - ch.y, cible.x - ch.x) - ch.angle));
+    return ecart < OUVERTURE_PHARES + 0.08;
+  }
+  return false;
 }
 
 function cerveauIA(ch, dt) {
@@ -2603,9 +2631,14 @@ function cerveauIA(ch, dt) {
   for (const e of ennemis) {
     const d = Math.hypot(e.x - ch.x, e.y - ch.y);
     const cache = caseEn(e.x, e.y) === "v" && d > 110;
-    const visible = artilleur ? d < PORTEE_CLOCHE + 60 : ligneDeVue(ch.x, ch.y, e.x, e.y);
+    let visible = artilleur ? d < PORTEE_CLOCHE + 60 : ligneDeVue(ch.x, ch.y, e.x, e.y);
+    if (config.nuit !== "non") visible = visible && eclairePar(ch, e) && ligneDeVue(ch.x, ch.y, e.x, e.y);   // la nuit : il faut que SA lumière nous éclaire
     if (!cache && d < N.vue && d < meilleure && visible) { cible = e; meilleure = d; }
   }
+  // la nuit : il se souvient quelques secondes de l'endroit où il a vu un ennemi pour la dernière fois
+  if (cible) m.derniereVue = { x: cible.x, y: cible.y, t: 3 };
+  else if (m.derniereVue) { m.derniereVue.t -= dt; if (m.derniereVue.t <= 0) m.derniereVue = null; }
+  m.patrouilleT = (m.patrouilleT || 0) - dt;
   let avance = 0, tourne = 0, tir = false;
   m.vu = cible ? m.vu + dt : 0;
   const but = destinationBot(ch, ennemis);
@@ -5257,6 +5290,10 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.3.2", date: "15 décembre 2026", titre: "Les bots aussi sont dans le noir", points: [
+    "🤖 La nuit, un bot ne vous voit que si SA lumière vous éclaire (son petit cercle, ou ses phares).",
+    "🔦 Sinon il patrouille au hasard… Restez hors de son cône de phares pour l'approcher par surprise !",
+    "🎯 S'il vous perd de vue ou reçoit un obus, il va fouiller l'endroit d'où vous venez." ] },
   { v: "2.3.1", date: "15 décembre 2026", titre: "Nuit encore plus noire", points: [
     "🌑 En mode nuit, seule la lumière de votre char éclaire maintenant.",
     "🕶️ Les explosions, les obus et les bonus ne brillent plus dans le noir : les ennemis sont vraiment cachés !" ] },
