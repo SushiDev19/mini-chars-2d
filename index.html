@@ -2098,7 +2098,14 @@ const SKINS = {
   damier:   { nom: "Damier",        prix: 100, desc: "comme un drapeau d'arrivée" },
   etoile:   { nom: "Étoile",        prix: 120, desc: "une grande étoile blanche" },
   flammes:  { nom: "Flammes",       prix: 150, desc: "des flammes peintes à l'avant" },
-  or:       { nom: "Plaqué or",     prix: 300, desc: "des reflets dorés qui brillent" }
+  or:       { nom: "Plaqué or",     prix: 300, desc: "des reflets dorés qui brillent" },
+  coeurs:   { nom: "Cœurs",         prix: 100, desc: "trois petits cœurs roses" },
+  tigre:    { nom: "Tigre",         prix: 120, desc: "pelage orange et rayures noires" },
+  zebre:    { nom: "Zèbre",         prix: 120, desc: "rayures noires et blanches" },
+  pixels:   { nom: "Pixels",        prix: 140, desc: "comme dans un vieux jeu vidéo" },
+  eclair:   { nom: "Éclair",        prix: 160, desc: "un grand éclair jaune" },
+  galaxie:  { nom: "Galaxie",       prix: 250, desc: "un ciel violet où les étoiles scintillent" },
+  neon:     { nom: "Néon",          prix: 280, desc: "un contour lumineux qui défile" }
 };
 const OBJETS_CHAR = {
   aucun:     { nom: "Rien",          prix: 0,   desc: "la tourelle toute simple" },
@@ -2106,6 +2113,12 @@ const OBJETS_CHAR = {
   gyrophare: { nom: "Gyrophare",     prix: 100, desc: "une lumière qui tourne" },
   helice:    { nom: "Casquette à hélice", prix: 120, desc: "l'hélice tourne quand on roule" },
   couronne:  { nom: "Couronne",      prix: 250, desc: "pour le roi (ou la reine) de la colline" },
+  cowboy:    { nom: "Chapeau de cowboy", prix: 90, desc: "yee-haw !" },
+  canard:    { nom: "Canard en plastique", prix: 110, desc: "coin coin sur la tourelle" },
+  viking:    { nom: "Casque viking",  prix: 140, desc: "avec deux grandes cornes" },
+  pirate:    { nom: "Drapeau pirate", prix: 160, desc: "il flotte quand on roule" },
+  requin:    { nom: "Aileron de requin", prix: 180, desc: "pour faire peur à tout le monde" },
+  aureole:   { nom: "Auréole",        prix: 200, desc: "elle flotte au-dessus du char" },
   sushi:     { nom: "Sushi 🍣",      prix: null, desc: "impossible à acheter : il faut un code", code: true }
 };
 /* Les codes cadeaux (« redeem codes »). Comme pour le menu secret, on ne garde que l'EMPREINTE
@@ -3926,7 +3939,7 @@ function dessinerCharNormal(ch) {
     ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
   }
   if (ch.objet && ch.objet !== "aucun") dessinerObjetChar(ch, FORMES[ch.classe || "moyen"].tourelle);
-  else if (estNoel()) dessinerBonnet(FORMES[ch.classe || "moyen"].tourelle);
+  else if (estNoel() && !ch.sansBonnet) dessinerBonnet(FORMES[ch.classe || "moyen"].tourelle);
   if (ch.flash > 0) { ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillRect(-14, -14, 28, 28); }
   ctx.restore();
   if (ch.bouclier > 0) {
@@ -4473,6 +4486,47 @@ function dessinerSkin(skin) {
       for (let k = 0; k <= 4; k++) { const y = -8 + e + k * (16 - 2 * e) / 4; ctx.lineTo(k % 2 ? -2 + e * 2 : 4 + e, y); }
       ctx.lineTo(12, 8 - e); ctx.closePath(); ctx.fill();
     }
+  } else if (skin === "coeurs") {
+    const coeur = (x, y, t) => { ctx.beginPath(); ctx.moveTo(x, y + t * 0.9);
+      ctx.bezierCurveTo(x - t * 1.4, y - t * 0.2, x - t * 0.6, y - t * 1.2, x, y - t * 0.35);
+      ctx.bezierCurveTo(x + t * 0.6, y - t * 1.2, x + t * 1.4, y - t * 0.2, x, y + t * 0.9); ctx.fill(); };
+    ctx.fillStyle = "rgba(255,120,170,0.95)";                                       // aux 4 coins (la tourelle cache le milieu)
+    coeur(-9.2, -3.6, 2.6); coeur(-9.2, 4, 2.3); coeur(9.2, -3.6, 2.3); coeur(9.2, 4, 2.6);
+  } else if (skin === "tigre" || skin === "zebre") {
+    ctx.fillStyle = skin === "tigre" ? "rgba(255,140,30,0.6)" : "rgba(245,245,240,0.85)"; ctx.fillRect(-12, -8, 24, 16);
+    ctx.strokeStyle = "rgba(20,15,10,0.85)"; ctx.lineCap = "round";
+    for (const [x, l] of [[-9, 2.2], [-4.5, 1.8], [0, 2.4], [4.5, 1.8], [9, 2.2]]) {
+      ctx.lineWidth = l; ctx.beginPath(); ctx.moveTo(x - 2, -9); ctx.quadraticCurveTo(x + 3, -2, x - 1, 2); ctx.quadraticCurveTo(x - 3, 6, x + 1, 9); ctx.stroke();
+    }
+  } else if (skin === "pixels") {
+    const motif = [1, 0, 2, 1, 0, 2, 0, 2, 1, 0, 2, 1, 2, 1, 0, 2, 1, 0, 0, 2, 1, 1, 0, 2];
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) {
+      const v = motif[(i * 4 + k) % motif.length];
+      ctx.fillStyle = v === 0 ? "rgba(0,0,0,0.35)" : v === 1 ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0)";
+      ctx.fillRect(-12 + i * 4, -8 + k * 4, 4, 4);
+    }
+  } else if (skin === "eclair") {
+    ctx.fillStyle = "#ffe14a"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 1;
+    for (const dx of [-9, 9]) {                                                     // deux éclairs : à l'avant et à l'arrière
+      ctx.beginPath(); ctx.moveTo(dx - 1, -8); ctx.lineTo(dx + 2.5, -8); ctx.lineTo(dx + 0.5, -1); ctx.lineTo(dx + 3, -1);
+      ctx.lineTo(dx - 2, 8); ctx.lineTo(dx - 0.5, 1); ctx.lineTo(dx - 3, 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  } else if (skin === "galaxie") {
+    const g = ctx.createRadialGradient(3, -2, 1, 0, 0, 14);
+    g.addColorStop(0, "rgba(230,90,200,0.75)"); g.addColorStop(0.5, "rgba(70,30,140,0.85)"); g.addColorStop(1, "rgba(15,10,40,0.9)");
+    ctx.fillStyle = g; ctx.fillRect(-12, -8, 24, 16);
+    const t = performance.now() / 1000;
+    [[-8, -5], [-3, 4], [2, -6], [7, 2], [-10, 3], [9, -5], [4, 6], [-5, -1]].forEach(([x, y], i) => {
+      const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i * 1.7));                  // les étoiles scintillent
+      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.fillRect(x - 0.6, y - 0.6, 1.3, 1.3);
+    });
+  } else if (skin === "neon") {
+    ctx.fillStyle = "rgba(10,10,20,0.6)"; ctx.fillRect(-12, -8, 24, 16);
+    const t = performance.now() / 1000;
+    ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]); ctx.lineDashOffset = -t * 20;   // les tirets défilent
+    ctx.strokeStyle = `hsl(${(t * 90) % 360},100%,65%)`; ctx.strokeRect(-10, -6, 20, 12);
+    ctx.strokeStyle = `hsl(${(t * 90 + 180) % 360},100%,65%)`; ctx.strokeRect(-6.5, -2.5, 13, 5);
+    ctx.setLineDash([]);
   } else if (skin === "or") {
     ctx.fillStyle = "rgba(255,200,60,0.55)"; ctx.fillRect(-12, -8, 24, 16);
     const t = (performance.now() / 600) % 1;                              // un reflet qui passe
@@ -4514,6 +4568,48 @@ function dessinerObjetChar(ch, r) {
     for (const x of [-r * 0.6, -r * 0.15, r * 0.3, r * 0.75]) { ctx.beginPath(); ctx.moveTo(x - 1.5, -r * 0.5); ctx.quadraticCurveTo(x + 1, 0, x - 1.5, r * 0.5); ctx.stroke(); }
     ctx.fillStyle = "#1f3a24"; ctx.fillRect(-1.6, -r * 0.8, 3.2, r * 1.6);
     ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.ellipse(-r * 0.4, -r * 0.25, r * 0.35, 1, -0.2, 0, Math.PI * 2); ctx.fill();
+  } else if (ch.objet === "cowboy") {
+    ctx.fillStyle = "#8a5a2b"; ctx.beginPath(); ctx.ellipse(0, 0, r + 4, r + 2, 0, 0, Math.PI * 2); ctx.fill();   // le bord du chapeau
+    ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#6b4220"; ctx.beginPath(); ctx.ellipse(-0.5, 0, r * 0.7, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();   // le dessus
+    ctx.strokeStyle = "#2b1a0c"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(-0.5, 0, r * 0.72, r * 0.57, 0, 0, Math.PI * 2); ctx.stroke();   // le ruban
+    ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-r * 0.6, 0); ctx.lineTo(r * 0.5, 0); ctx.stroke();   // le creux
+  } else if (ch.objet === "canard") {
+    ctx.fillStyle = "#ffd23a"; ctx.beginPath(); ctx.ellipse(-1.5, 0, r * 0.85, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();   // le corps
+    ctx.fillStyle = "#f2b81e"; ctx.beginPath(); ctx.ellipse(-3, 0, r * 0.45, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();   // l'aile
+    ctx.fillStyle = "#ffd23a"; ctx.beginPath(); ctx.arc(r * 0.6, 0, r * 0.45, 0, Math.PI * 2); ctx.fill();               // la tête
+    ctx.fillStyle = "#ff8a1e"; ctx.beginPath(); ctx.ellipse(r * 1.05, 0, 2.6, 1.6, 0, 0, Math.PI * 2); ctx.fill();       // le bec
+    ctx.fillStyle = "#222"; for (const y of [-1.6, 1.6]) { ctx.beginPath(); ctx.arc(r * 0.72, y, 0.8, 0, Math.PI * 2); ctx.fill(); }   // les yeux
+  } else if (ch.objet === "viking") {
+    ctx.fillStyle = "#f2ead8";
+    for (const s of [-1, 1]) {                                            // deux cornes, de chaque côté
+      ctx.beginPath(); ctx.moveTo(-1, s * r * 0.6); ctx.quadraticCurveTo(-1, s * (r + 6), 4, s * (r + 7)); ctx.quadraticCurveTo(1, s * (r + 2), 2, s * r * 0.5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "#8d949c"; ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6b7178"; ctx.fillRect(-r * 0.85, -1.2, r * 1.7, 2.4); ctx.fillRect(-1.2, -r * 0.85, 2.4, r * 1.7);
+    ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.arc(-2, -2, r * 0.3, 0, Math.PI * 2); ctx.fill();
+  } else if (ch.objet === "pirate") {
+    ctx.strokeStyle = "#c9a227"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(-11, -9); ctx.stroke();   // le mât, penché vers l'arrière
+    const v = Math.sin(t * (ch.vitesseVue > 5 ? 14 : 5)) * 1.8;            // le drapeau flotte (plus vite quand on roule)
+    ctx.fillStyle = "#111"; ctx.strokeStyle = "#f4f4f4"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-11, -9); ctx.quadraticCurveTo(-16, -12 + v, -22, -11 + v); ctx.lineTo(-23, -1 + v); ctx.quadraticCurveTo(-17, -2 + v, -12, 1);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-17, -6.5 + v * 0.7, 2.1, 0, Math.PI * 2); ctx.fill();            // la tête de mort
+    ctx.fillStyle = "#111"; ctx.fillRect(-17.9, -7 + v * 0.7, 0.8, 0.8); ctx.fillRect(-16.6, -7 + v * 0.7, 0.8, 0.8);
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.9; ctx.beginPath();                                                     // les os croisés
+    ctx.moveTo(-19.5, -4.5 + v * 0.7); ctx.lineTo(-14.5, -2 + v * 0.7); ctx.moveTo(-19.5, -2 + v * 0.7); ctx.lineTo(-14.5, -4.5 + v * 0.7); ctx.stroke();
+  } else if (ch.objet === "requin") {
+    ctx.fillStyle = "rgba(150,200,240,0.45)"; ctx.beginPath(); ctx.ellipse(-2, 0, r + 5, 5, 0, 0, Math.PI * 2); ctx.fill();   // une petite vague
+    ctx.fillStyle = "#4d5c69"; ctx.strokeStyle = "#2a333b"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(r + 1, 0); ctx.quadraticCurveTo(0, -5, -r - 6, -1.5); ctx.lineTo(-r - 6, 1.5); ctx.quadraticCurveTo(0, 5, r + 1, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#8a9caa"; ctx.beginPath(); ctx.moveTo(r + 1, 0); ctx.quadraticCurveTo(0, -5, -r - 6, -1.5); ctx.lineTo(-r * 0.3, -0.4); ctx.fill();   // le côté éclairé
+  } else if (ch.objet === "aureole") {
+    const h = Math.sin(t * 2.5) * 1.2;                                     // elle flotte doucement
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = "rgba(255,220,100,0.35)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(-1 + h, 0, r + 1, r * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = "#ffd75a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-1 + h, 0, r + 1, r * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(-1 + h, 0, r + 1, r * 0.75, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
   } else if (ch.objet === "couronne") {
     ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#8a6a12"; ctx.lineWidth = 1;
     ctx.beginPath();
@@ -5301,6 +5397,10 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.4", date: "15 décembre 2026", titre: "Nouveaux skins et objets", points: [
+    "🎨 7 nouveaux skins au garage : Cœurs, Tigre, Zèbre, Pixels, Éclair, Galaxie (les étoiles scintillent) et Néon (le contour défile).",
+    "🎩 6 nouveaux objets : Chapeau de cowboy, Canard en plastique, Casque viking, Drapeau pirate, Aileron de requin et Auréole.",
+    "👀 Comme toujours, cliquez sur un article pour l'essayer avant de l'acheter." ] },
   { v: "2.3.3", date: "15 décembre 2026", titre: "Invisibles dans le noir", points: [
     "👻 La nuit, les autres chars sont totalement invisibles… sauf quand votre lumière les éclaire.",
     "🔦 Balayez l'arène avec vos phares pour les débusquer !" ] },
@@ -5483,7 +5583,7 @@ function dessinerApercuGarage() {
     for (let x = 0; x < W; x += 20) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 20) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
     const faux = { x: 0, y: 0, angle: performance.now() / 1400, classe: config.classes[0] || "moyen", couleur: EQUIPES.verts.couleur,
-                   skin: essai.skin || garage.skin, objet: essai.objet || garage.objet, mort: false, invincible: 0, flash: 0, bouclier: 0, arcEnCiel: 0, vitesseVue: 10 };
+                   skin: essai.skin || garage.skin, objet: essai.objet || garage.objet, sansBonnet: true, mort: false, invincible: 0, flash: 0, bouclier: 0, arcEnCiel: 0, vitesseVue: 10 };
     ctx.save(); ctx.translate(W / 2, H / 2 + 4); ctx.scale(3.2, 3.2);
     ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(2, 2, 17, 14, faux.angle, 0, Math.PI * 2); ctx.fill();
     dessinerCharNormal(faux);
