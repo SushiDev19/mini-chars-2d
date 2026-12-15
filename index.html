@@ -596,6 +596,12 @@
         <p id="statut-ligne"></p>
       </section>
 
+      <span class="titre">🌙 Mode nuit</span>
+      <div class="seg" data-opt="nuit">
+        <button data-v="non">☀️ Jour</button><button data-v="phares">🔦 Nuit avec phares</button><button data-v="noire">🌑 Nuit noire</button>
+      </div>
+      <p class="note">La nuit, seule une petite zone autour de votre char est éclairée (avec les phares : un cône de lumière devant lui).
+        Les ennemis se cachent dans le noir… mais les explosions et les obus éclairent un instant !</p>
       <div class="bas-menu"><button id="jouer" type="button">Lancer la partie ▶</button></div>
       </div>
     </div>
@@ -1648,7 +1654,8 @@ const config = { mode: "bots", type: "equipes", aH: 1, aB: 1, bH: 0, bB: 2, sH: 
                  graphisme: "2d",   // "2d" ou "3d" (fausse 3D vue de dessus)
                  saison: "auto",
                  son: "oui",       // "oui" ou "non" (paramètres)
-                 tactile: "auto" }; // commandes tactiles : auto, oui ou non  // "auto" (selon la date), "aucune", "printemps", "ete", "automne", "hiver", "noel"
+                 tactile: "auto",  // commandes tactiles : auto, oui ou non
+                 nuit: "non" };    // mode nuit : non, phares ou noire  // "auto" (selon la date), "aucune", "printemps", "ete", "automne", "hiver", "noel"
 try { const sa = localStorage.getItem("minichars-saison"); if (sa) config.saison = sa; } catch (e) {}
 try { if (localStorage.getItem("minichars-son") === "non") config.son = "non"; } catch (e) {}
 try { const t = localStorage.getItem("minichars-tactile"); if (["auto", "oui", "non"].includes(t)) config.tactile = t; } catch (e) {}
@@ -1799,6 +1806,7 @@ function grosseExplosion(x, y, rayon) {
 const COULEURS_FEU = new Set(["#ff7b00", "#ffd166", "#ffee88", "#ffaa33", "#66ccff"]);
 function exploser(x, y, couleur, nombre) {
   const feu = COULEURS_FEU.has(couleur);
+  if (config.nuit !== "non" && !demo) eclairs.push({ x, y, r: Math.min(150, 30 + nombre * 5), t0: performance.now() });
   for (let i = 0; i < nombre; i++) {
     const a = Math.random() * Math.PI * 2, v = 30 + Math.random() * 160;
     particules.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, feu,
@@ -2014,6 +2022,61 @@ function dessinerAnnonces() {
     if (a.petit) { ctx.font = "11px system-ui"; ctx.fillStyle = "#bdb8a8"; ctx.fillText(a.petit, 480, y + 34); }
     ctx.restore();
   });
+}
+
+/* ---------- LE MODE NUIT ----------
+   On peint un voile noir sur une toile à part, puis on y « perce des trous » de lumière
+   (mode de dessin « destination-out » : là où l'on dessine, le noir s'efface).
+   Les trous : autour de nos chars (et le cône des phares), les obus, les bonus et les explosions.
+   Les ennemis et leurs noms, dessinés avant le voile, restent donc cachés dans le noir. */
+let eclairs = [], toileNuit = null;
+const PORTEE_PHARES = 240, OUVERTURE_PHARES = 0.42;
+function sourcesDeLumiere() {
+  if (config.mode === "ligne") return moi && !moi.mort ? [moi] : [];
+  const humains = chars.filter(c => c.type === "humain" && !c.mort);
+  return humains.length ? humains : chars.filter(c => !c.mort);        // que des bots : on éclaire tout le monde
+}
+function dessinerNuit() {
+  if (config.nuit === "non" || demo || !(etat === "jeu" || etat === "fin" || etat === "pause")) { eclairs = []; return; }
+  if (!toileNuit) toileNuit = nouvelleToile(960, 640);
+  const g = toileNuit.getContext("2d"), maintenant = performance.now();
+  g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, 960, 640);
+  g.fillStyle = config.nuit === "noire" ? "rgba(3,4,10,0.97)" : "rgba(4,7,16,0.93)";
+  g.fillRect(0, 0, 960, 640);
+  g.globalCompositeOperation = "destination-out";
+  const trou = (x, y, r, force = 1) => {                      // un rond de lumière au bord adouci
+    const d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, `rgba(0,0,0,${force})`); d.addColorStop(0.55, `rgba(0,0,0,${force * 0.85})`); d.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  };
+  const en3D = config.graphisme === "3d";
+  for (const ch of sourcesDeLumiere()) {
+    const y = en3D ? ch.y - 6 : ch.y;
+    trou(ch.x, y, config.nuit === "noire" ? 78 : 88, 1);
+    if (config.nuit === "phares") {                            // le cône des phares, devant le char
+      g.save(); g.translate(ch.x, y); g.rotate(ch.angle);
+      const d = g.createRadialGradient(0, 0, 10, 0, 0, PORTEE_PHARES);
+      d.addColorStop(0, "rgba(0,0,0,0.95)"); d.addColorStop(0.7, "rgba(0,0,0,0.75)"); d.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = d; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, PORTEE_PHARES, -OUVERTURE_PHARES, OUVERTURE_PHARES); g.closePath(); g.fill();
+      g.restore();
+    }
+  }
+  for (const o of obus) trou(o.x, o.y, 24, 0.75);               // on voit arriver les tirs
+  for (const b of bonus) if (!b.pris) trou(b.x, b.y - 6, 20, 0.45);   // les bonus brillent un peu
+  eclairs = eclairs.filter(e => maintenant - e.t0 < 450);
+  for (const e of eclairs) { const a = (maintenant - e.t0) / 450; trou(e.x, e.y, e.r * (0.7 + 0.3 * a), 1 - a); }
+  ctx.drawImage(toileNuit, 0, 0);
+  // une légère lueur chaude dans le cône des phares
+  if (config.nuit === "phares") {
+    for (const ch of sourcesDeLumiere()) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.translate(ch.x, en3D ? ch.y - 6 : ch.y); ctx.rotate(ch.angle);
+      const d = ctx.createRadialGradient(0, 0, 20, 0, 0, PORTEE_PHARES);
+      d.addColorStop(0, "rgba(255,230,160,0.10)"); d.addColorStop(1, "rgba(255,230,160,0)");
+      ctx.fillStyle = d; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, PORTEE_PHARES, -OUVERTURE_PHARES, OUVERTURE_PHARES); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
 }
 
 // La mélodie de la boîte arc-en-ciel : un arpège qui monte (do, mi, sol, do, mi, sol, do)
@@ -4644,6 +4707,7 @@ function dessiner() {
   // la démo de l'écran d'accueil est toujours en fausse 3D (plus spectaculaire), quel que soit le réglage du joueur
   if (demo || config.graphisme === "3d") dessinerScene3D(); else dessinerScene2D();
   if (neige) dessinerFlocons();
+  dessinerNuit();
   ctx.restore();
   dessinerVignette();
   if (etat !== "menu" && etat !== "salon" && !demo) { dessinerInterface(); dessinerScores(); }
@@ -5197,6 +5261,10 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.3", date: "15 décembre 2026", titre: "La nuit tombe", points: [
+    "🌙 Nouveau mode nuit dans les réglages de la partie : seule une petite zone autour de votre char est éclairée.",
+    "🔦 « Nuit avec phares » : un cône de lumière devant le char. 🌑 « Nuit noire » : juste un petit cercle…",
+    "💥 Les explosions et les obus éclairent un instant : on devine où se cachent les ennemis !" ] },
   { v: "2.2", date: "15 décembre 2026", titre: "Le jeu en grand", points: [
     "🖥️ Le jeu remplit tout l'écran : il s'agrandit sur les grands écrans, et la page ne défile plus.",
     "ℹ️ L'aide (commandes, manettes, webcam, bonus…) est rangée dans ⚙️ Paramètres → « Aide et infos »." ] },
