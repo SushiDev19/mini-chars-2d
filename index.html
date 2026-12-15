@@ -224,6 +224,40 @@
     #editeur-boite { width: min(100%, 420px); max-height: none; }
   }
 
+  /* Commandes tactiles */
+  #tactile { position: absolute; inset: 0; z-index: 6; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #tactile[hidden] { display: none; }
+  #joy-zone { position: absolute; left: 0; top: 12%; bottom: 0; width: 48%; pointer-events: auto; touch-action: none; }
+  #joy-base { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.16)); border: 2px solid rgba(255,255,255,.35);
+    left: 110px; top: calc(100% - 110px); opacity: .45; transition: opacity .15s; }
+  #joy-base.actif { opacity: 1; transition: none; }
+  #joy-bouton { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff8, #ffd166 45%, #c9a227); box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+  #tir-tactile { position: absolute; right: 22px; bottom: 26px; width: 112px; height: 112px; border-radius: 50%; pointer-events: auto; touch-action: none;
+    border: 3px solid #8a2a20; background: radial-gradient(circle at 35% 30%, #ff9a7a, #e84a3a 55%, #a8291c); color: #fff;
+    font: 400 24px var(--titre, system-ui); letter-spacing: 1px; text-shadow: 0 2px 0 #0006; box-shadow: 0 6px 0 #6b1a12, 0 10px 18px rgba(0,0,0,.5); opacity: .82; }
+  #tir-tactile.appui { transform: translateY(4px); box-shadow: 0 2px 0 #6b1a12; opacity: 1; }
+  #tir-tactile.rejouer { background: radial-gradient(circle at 35% 30%, #a8f0a0, #5cb85c 55%, #2f7a2f); border-color: #2f6a2f; box-shadow: 0 6px 0 #1f4f1f; font-size: 18px; }
+  #menu-tactile { position: absolute; left: 10px; top: 10px; width: 46px; height: 46px; border-radius: 12px; pointer-events: auto; touch-action: manipulation;
+    border: 1px solid #55594f; background: rgba(30,33,27,.8); color: #e8e4d8; font-size: 24px; line-height: 1; }
+  #tourne-ecran { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); max-width: 80%; padding: 6px 12px; border-radius: 10px;
+    background: rgba(14,16,12,.85); color: #ffd166; font-size: 13px; text-align: center; display: none; }
+  #tactile.portrait #tourne-ecran { display: block; }
+  /* En partie avec les commandes tactiles : le jeu prend tout l'écran (pas besoin du plein écran du navigateur) */
+  body.plein-mobile { overflow: hidden; }
+  body.plein-mobile .zone { position: fixed; inset: 0; width: 100vw !important; min-width: 0 !important; max-width: none; z-index: 40;
+    background: #0b0c0a; display: flex; align-items: center; justify-content: center; }
+  body.plein-mobile #jeu { width: 100%; height: 100%; object-fit: contain; border-radius: 0; box-shadow: none; }
+  /* Écran peu haut (téléphone en paysage) : on gagne de la place pour le menu */
+  @media (max-height: 520px) {
+    body { padding: 4px 8px 8px; }
+    .entete { margin-bottom: 2px; }
+    .entete, .zone { width: min(100%, 960px, calc((100vh - 46px) * 1.5)); }
+    @supports (height: 100dvh) { .entete, .zone { width: min(100%, 960px, calc((100dvh - 46px) * 1.5)); } }
+    #logo-mini { display: none; }
+  }
+
   /* La cloche des nouveautés et sa fenêtre */
   .cloche { position: relative; font-size: 18px; line-height: 1; min-height: 32px; padding: 4px 9px; border-radius: 20px; cursor: pointer;
     background: #3a3d36; border: 1px solid #55594f; color: #e8e4d8; }
@@ -373,6 +407,17 @@
   }
   .carte b { display: inline-block; font: 400 15px var(--titre); color: var(--or); letter-spacing: .5px; margin-bottom: 2px; }
   kbd { background: linear-gradient(#41473a, #30352b); border: 1px solid #555c4b; box-shadow: 0 2px 0 #1b1e17; color: #fff; border-radius: 5px; }
+  /* Téléphone en paysage : menu principal compact (placé à la fin pour passer avant les autres règles) */
+  @media (max-height: 520px) {
+    #menu-principal h2 { font-size: 22px; margin: 0 0 2px; }
+    #menu-principal > .titre { display: none; }
+    #menu-principal .modes { flex-wrap: nowrap; gap: 6px; }
+    #menu-principal .modes button { flex: 1 1 0; min-width: 0; min-height: 44px; flex-direction: row; justify-content: center; gap: 5px; padding: 4px 6px; font-size: 13px; }
+    #menu-principal .modes .ico { font-size: 17px; }
+    #menu-principal .modes small, .raccourcis small { display: none; }
+    #suivant { min-height: 44px; margin: 6px 0; font-size: 22px; }
+    .raccourcis { margin-bottom: 2px; gap: 5px; } .raccourcis button { min-height: 36px; font-size: 12.5px; padding: 3px; }
+  }
 </style>
 </head>
 <body class="accueil">
@@ -406,6 +451,13 @@
 <div class="ligne-jeu">
 <div class="zone">
   <canvas id="jeu" width="960" height="640" tabindex="0"></canvas>
+  <!-- Commandes tactiles (téléphone, tablette) : joystick à gauche, tir à droite -->
+  <div id="tactile" hidden>
+    <div id="joy-zone"><div id="joy-base"><div id="joy-bouton"></div></div></div>
+    <button id="tir-tactile" type="button"><span>FEU</span></button>
+    <button id="menu-tactile" type="button" title="Menu">☰</button>
+    <div id="tourne-ecran">📱↻ Tournez le téléphone en mode paysage : l'écran de jeu sera plus grand</div>
+  </div>
 
   <div id="menu">
     <div class="panneau">
@@ -572,6 +624,8 @@
           <div class="seg"><button id="param-plein-ecran" type="button">⛶ Plein écran (touche F)</button></div>
         </div>
       </div>
+      <span class="titre">Commandes tactiles (joystick à l'écran, pour téléphone et tablette)</span>
+      <div class="seg" data-opt="tactile"><button data-v="auto">Auto (si l'écran est tactile)</button><button data-v="oui">Toujours</button><button data-v="non">Jamais</button></div>
       <span class="titre">Nouveautés</span>
       <div class="seg"><button class="ouvrir-nouveautes" type="button">📜 Voir les nouveautés (changelog) — <span class="numero-version"></span></button></div>
       <div class="bas-menu"><button id="fermer-parametres" type="button" class="bouton">Retour au menu</button></div>
@@ -764,6 +818,10 @@
 </div>
 
 <div class="aide">
+  <div class="carte"><b>Sur téléphone ou tablette</b><br>
+    Posez le pouce gauche n'importe où dans la moitié gauche : un joystick apparaît, glissez vers la direction voulue.
+    Pouce droit sur « FEU » (gardez appuyé pour tirer en continu). ☰ : retour au menu. Tournez l'appareil en paysage.
+    Réglage dans ⚙️ Paramètres → Commandes tactiles.</div>
   <div class="carte"><b>Pièces et garage</b><br>
     Chaque manche terminée rapporte des pièces 🪙 (plus si vous gagnez, et selon la difficulté des bots).
     Dans le menu → « Garage » : améliorez moteur, chenilles, chargeur et blindage (3 niveaux chacun),
@@ -1149,6 +1207,15 @@ function lireHumain(ch) {
     const w = commandeWebcam(ch);
     avance = avance || w.avance; tourne = tourne || w.tourne; tir = tir || w.tir;
   }
+  // le joystick à l'écran (téléphone, tablette) pilote aussi le joueur 1, comme le joystick de la webcam
+  if (ch.manette === 0 && tactile.visible) {
+    const f = Math.hypot(tactile.dx, tactile.dy);
+    if (f > ZONE_MORTE_TACTILE) {
+      const j = commandeJoystick(ch, { cap: Math.atan2(tactile.dy, tactile.dx), force: Math.min(1, (f - ZONE_MORTE_TACTILE) / (1 - ZONE_MORTE_TACTILE)) });
+      avance = avance || j.avance; tourne = tourne || j.tourne;
+    }
+    tir = tir || tactile.tir;
+  }
   return { avance, tourne, tir };
 }
 
@@ -1452,6 +1519,69 @@ function dessinerVueWebcam() {
   const e = document.getElementById("wc-etat"); if (e.textContent !== etat) e.textContent = etat;
 }
 
+/* ---------- 3 ter. LES COMMANDES TACTILES (téléphone, tablette) ----------
+   Un joystick « flottant » : on pose le pouce n'importe où dans la moitié gauche, le joystick
+   apparaît sous le doigt. On le pousse dans la direction voulue (vue de dessus) : le char se tourne
+   vers cette direction et avance (même calcul que le joystick de la webcam). À droite : le bouton FEU.
+   On utilise les « Pointer Events », qui marchent pareil avec un doigt, un stylet ou une souris.
+   Chaque doigt a un numéro (pointerId) : le pouce gauche et le pouce droit ne se mélangent pas. */
+const RAYON_JOYSTICK = 56, ZONE_MORTE_TACTILE = 0.15;
+const tactile = { visible: false, doigt: null, ox: 0, oy: 0, dx: 0, dy: 0, tir: false };
+const boiteTactile = document.getElementById("tactile"), joyBase = document.getElementById("joy-base"),
+      joyBouton = document.getElementById("joy-bouton"), boutonTir = document.getElementById("tir-tactile");
+const ecranTactile = () => (window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0;
+const tactileVoulu = () => config.tactile === "oui" || (config.tactile !== "non" && ecranTactile());
+// À chaque image : faut-il montrer les commandes ? (seulement en partie, pas sur l'accueil ni dans l'éditeur)
+function majTactile() {
+  const montrer = tactileVoulu() && !demo && (etat === "jeu" || etat === "fin" || etat === "pause");
+  if (montrer !== tactile.visible) {
+    tactile.visible = montrer; boiteTactile.hidden = !montrer;
+    document.body.classList.toggle("plein-mobile", montrer);
+    if (!montrer) relacherJoystick();
+  }
+  if (!montrer) return;
+  boiteTactile.classList.toggle("portrait", innerHeight > innerWidth * 1.05);
+  const fin = etat === "fin" && config.mode !== "ligne";
+  if (boutonTir.classList.contains("rejouer") !== fin) {
+    boutonTir.classList.toggle("rejouer", fin);
+    boutonTir.firstChild.textContent = fin ? "↻ REJOUER" : "FEU";
+  }
+}
+function placerBouton() {
+  joyBouton.style.transform = `translate(${tactile.dx * RAYON_JOYSTICK}px, ${tactile.dy * RAYON_JOYSTICK}px)`;
+}
+function relacherJoystick() {
+  tactile.doigt = null; tactile.dx = tactile.dy = 0; placerBouton();
+  joyBase.classList.remove("actif"); joyBase.style.left = ""; joyBase.style.top = "";
+}
+const zoneJoy = document.getElementById("joy-zone");
+zoneJoy.addEventListener("pointerdown", e => {
+  if (tactile.doigt !== null) return;
+  e.preventDefault(); try { zoneJoy.setPointerCapture(e.pointerId); } catch (er) {}
+  const r = zoneJoy.getBoundingClientRect();
+  tactile.doigt = e.pointerId; tactile.ox = e.clientX; tactile.oy = e.clientY;
+  joyBase.style.left = (e.clientX - r.left) + "px"; joyBase.style.top = (e.clientY - r.top) + "px";   // le joystick apparaît sous le doigt
+  joyBase.classList.add("actif");
+});
+zoneJoy.addEventListener("pointermove", e => {
+  if (e.pointerId !== tactile.doigt) return;
+  let dx = (e.clientX - tactile.ox) / RAYON_JOYSTICK, dy = (e.clientY - tactile.oy) / RAYON_JOYSTICK;
+  const n = Math.hypot(dx, dy);
+  if (n > 1) { dx /= n; dy /= n; }                          // le bouton reste dans le cercle
+  tactile.dx = dx; tactile.dy = dy; placerBouton();
+});
+for (const ev of ["pointerup", "pointercancel"]) zoneJoy.addEventListener(ev, e => { if (e.pointerId === tactile.doigt) relacherJoystick(); });
+// Le bouton FEU : appuyé = on tire (en continu tant qu'on garde le doigt). En fin de manche : rejouer.
+boutonTir.addEventListener("pointerdown", e => {
+  e.preventDefault(); try { boutonTir.setPointerCapture(e.pointerId); } catch (er) {}
+  if (boutonTir.classList.contains("rejouer")) { toucheAppuyee("KeyR"); return; }
+  tactile.tir = true; boutonTir.classList.add("appui");
+  if (navigator.vibrate) { try { navigator.vibrate(12); } catch (er) {} }   // petite vibration (sur les téléphones qui savent le faire)
+});
+for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) boutonTir.addEventListener(ev, () => { tactile.tir = false; boutonTir.classList.remove("appui"); });
+document.getElementById("menu-tactile").addEventListener("click", () => toucheAppuyee("Escape"));
+boiteTactile.addEventListener("contextmenu", e => e.preventDefault());   // un appui long n'ouvre pas de menu
+
 /* ---------- 4. LES SONS (Web Audio API) ---------- */
 let audio = null;
 function son(frequence, duree, forme = "square", volume = 0.04, frequenceFin = null) {
@@ -1494,9 +1624,11 @@ const config = { mode: "bots", type: "equipes", aH: 1, aB: 1, bH: 0, bB: 2, sH: 
                  classeBots: "hasard",
                  graphisme: "2d",   // "2d" ou "3d" (fausse 3D vue de dessus)
                  saison: "auto",
-                 son: "oui" };     // "oui" ou "non" (paramètres)  // "auto" (selon la date), "aucune", "printemps", "ete", "automne", "hiver", "noel"
+                 son: "oui",       // "oui" ou "non" (paramètres)
+                 tactile: "auto" }; // commandes tactiles : auto, oui ou non  // "auto" (selon la date), "aucune", "printemps", "ete", "automne", "hiver", "noel"
 try { const sa = localStorage.getItem("minichars-saison"); if (sa) config.saison = sa; } catch (e) {}
 try { if (localStorage.getItem("minichars-son") === "non") config.son = "non"; } catch (e) {}
+try { const t = localStorage.getItem("minichars-tactile"); if (["auto", "oui", "non"].includes(t)) config.tactile = t; } catch (e) {}
 try { if (localStorage.getItem("minichars-graphisme") === "3d") config.graphisme = "3d"; } catch (e) {}
 
 // Au départ, chaque char regarde vers le centre de la carte (arrondi au quart de tour)
@@ -4634,6 +4766,7 @@ for (const seg of document.querySelectorAll(".seg[data-opt]")) {
     config[seg.dataset.opt] = isNaN(Number(v)) || v === "2d" || v === "3d" ? v : Number(v);
     if (seg.dataset.opt === "graphisme") memoriserGraphisme();
     if (seg.dataset.opt === "son") { try { localStorage.setItem("minichars-son", v); } catch (e) {} }
+    if (seg.dataset.opt === "tactile") { try { localStorage.setItem("minichars-tactile", v); } catch (e) {} }
     if (seg.dataset.opt === "saison") {
       try { localStorage.setItem("minichars-saison", v); } catch (e) {}
       if (etat === "menu") { chargerCarte(); preparerBriquesSpeciales(null); }   // l'aperçu derrière le menu change tout de suite
@@ -5041,6 +5174,11 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.1", date: "15 décembre 2026", titre: "Version mobile", points: [
+    "📱 On peut jouer sur téléphone et tablette : un joystick apparaît sous le pouce gauche, le bouton FEU est à droite.",
+    "🖐️ En partie, le jeu prend tout l'écran ; tournez l'appareil en paysage pour plus de place.",
+    "⚙️ Réglage dans Paramètres → Commandes tactiles (Auto, Toujours ou Jamais).",
+    "🎬 La vidéo de présentation est en ligne avec le jeu." ] },
   { v: "2.0", date: "15 décembre 2026", titre: "Le garage et les nouveautés", points: [
     "🔔 Cette cloche : elle prévient quand il y a du nouveau.",
     "🪙 Des pièces à chaque manche (plus en cas de victoire), affichées en haut de l'écran.",
@@ -5804,6 +5942,7 @@ function dessinerLogo(id = "logo") {
    rafraîchissement de l'écran ; elle se rappelle elle-même à la fin. */
 let dernierTemps = performance.now();
 function boucle(maintenant) {
+  majTactile();
   if (webcam.actif) { analyserMain(); dessinerVueWebcam(); }
   if (demo) mettreAJourDemo(Math.min(0.05, (maintenant - dernierTemps) / 1000));
   const dt = Math.min(0.05, (maintenant - dernierTemps) / 1000);
