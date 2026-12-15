@@ -327,6 +327,17 @@
   .article button.achat { background: #c9a227; color: #1b1d1a; border-color: #ffd166; font-weight: 700; }
   .article button:disabled { opacity: .45; cursor: not-allowed; }
   #garage-message { color: #9fd49f; min-height: 1.3em; }
+  .coffre-boite { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(#2e2a18, #1f1c10); border: 1px solid #c9a227; }
+  .coffre-icone { font-size: 44px; line-height: 1; }
+  .coffre-boite button { font: inherit; font-size: 15px; font-weight: 700; min-height: 44px; padding: 6px 16px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+    background: #c9a227; color: #1b1d1a; border: 1px solid #ffd166; box-shadow: 0 3px 0 #8a6a12; }
+  .coffre-boite button:disabled { opacity: .5; cursor: not-allowed; }
+  .coffre-icone.secoue { animation: secoue-coffre .25s infinite; }
+  @keyframes secoue-coffre { 25% { transform: rotate(-10deg) scale(1.08); } 75% { transform: rotate(10deg) scale(1.08); } }
+  .coffre-texte { flex: 1; } .coffre-texte b { display: block; color: #ffd166; font-size: 16px; } .coffre-texte small { color: #d8d3c4; font-size: 12.5px; }
+  .coffre-objet .chance { font-weight: 700; color: #e8e4d8; font-size: 13px; }
+  .coffre-chances { grid-column: 1 / -1; font-size: 12px; color: #bdb8a8; }
   @media (max-width: 640px) { #garage-liste { grid-template-columns: 1fr; } .garage-haut { flex-direction: column; } }
 
   /* Menu secret */
@@ -723,7 +734,7 @@
         <button id="valider-code-promo" type="button">Utiliser</button>
       </div>
       <div class="seg" id="garage-onglets">
-        <button type="button" data-g="ameliorations">🔧 Améliorations</button><button type="button" data-g="skins">🎨 Skins</button><button type="button" data-g="objets">🎩 Objets</button>
+        <button type="button" data-g="ameliorations">🔧 Améliorations</button><button type="button" data-g="skins">🎨 Skins</button><button type="button" data-g="objets">🎩 Objets</button><button type="button" data-g="coffres">🎁 Coffres</button>
       </div>
       <div id="garage-liste"></div>
       <p class="note" id="garage-message"></p>
@@ -2119,7 +2130,15 @@ const OBJETS_CHAR = {
   pirate:    { nom: "Drapeau pirate", prix: 160, desc: "il flotte quand on roule" },
   requin:    { nom: "Aileron de requin", prix: 180, desc: "pour faire peur à tout le monde" },
   aureole:   { nom: "Auréole",        prix: 200, desc: "elle flotte au-dessus du char" },
-  sushi:     { nom: "Sushi 🍣",      prix: null, desc: "impossible à acheter : il faut un code", code: true }
+  sushi:     { nom: "Sushi 🍣",      prix: null, desc: "impossible à acheter : il faut un code", code: true },
+  // Objets EXCLUSIFS : on ne les trouve que dans les coffres (voir COFFRE plus bas)
+  bonhomme:  { nom: "Bonhomme de neige", prix: null, desc: "commun · seulement dans les coffres", coffre: "commun" },
+  ballon:    { nom: "Ballon rouge",   prix: null, desc: "commun · seulement dans les coffres", coffre: "commun" },
+  champignon:{ nom: "Champignon",     prix: null, desc: "commun · seulement dans les coffres", coffre: "commun" },
+  chat:      { nom: "Chat",           prix: null, desc: "rare · seulement dans les coffres", coffre: "rare" },
+  fusee:     { nom: "Fusée",          prix: null, desc: "rare · seulement dans les coffres", coffre: "rare" },
+  dragon:    { nom: "Dragon",         prix: null, desc: "LÉGENDAIRE · seulement dans les coffres", coffre: "legendaire" },
+  diamant:   { nom: "Diamant",        prix: null, desc: "LÉGENDAIRE · seulement dans les coffres", coffre: "legendaire" }
 };
 /* Les codes cadeaux (« redeem codes »). Comme pour le menu secret, on ne garde que l'EMPREINTE
    du code (FNV-1a, sur le code en minuscules) : le mot n'est pas écrit en clair dans le programme.
@@ -2128,11 +2147,29 @@ const CODES_CADEAUX = {
   1323682917: { objet: "sushi", message: "🍣 Code accepté : vous avez débloqué l'objet Sushi !" }
 };
 const GAGNE = 40, PERDU = 10, NUL = 15, PAR_DESTRUCTION = 5, MAX_DESTRUCTIONS = 10, PIECES_TOOLBOX = 100;
+/* LE COFFRE : 150 pièces. 3 chances sur 4 d'y trouver un objet exclusif, sinon des pièces.
+   Parmi les objets : commun 60 %, rare 30 %, légendaire 10 %. Un objet qu'on a déjà = « doublon » : 75 pièces rendues.
+   Les chances exactes sont affichées dans le garage. */
+const COFFRE = { prix: 150, chanceObjet: 0.75, raretes: { commun: 60, rare: 30, legendaire: 10 }, doublon: 75, pieces: [50, 120] };
+const RARETES = { commun: { nom: "Commun", couleur: "#9fd49f" }, rare: { nom: "Rare", couleur: "#66b3ff" }, legendaire: { nom: "Légendaire", couleur: "#ffb13b" } };
+const objetsDuCoffre = rarete => Object.keys(OBJETS_CHAR).filter(k => OBJETS_CHAR[k].coffre === rarete);
+// Chance (en %) d'obtenir un objet précis en ouvrant un coffre
+function chanceDe(k) {
+  const r = OBJETS_CHAR[k].coffre, total = Object.values(COFFRE.raretes).reduce((a, b) => a + b, 0);
+  return COFFRE.chanceObjet * (COFFRE.raretes[r] / total) / objetsDuCoffre(r).length * 100;
+}
+function tirerCoffre() {
+  if (Math.random() >= COFFRE.chanceObjet) return { pieces: COFFRE.pieces[0] + Math.floor(Math.random() * (COFFRE.pieces[1] - COFFRE.pieces[0] + 1)) };
+  let x = Math.random() * Object.values(COFFRE.raretes).reduce((a, b) => a + b, 0), rarete = "commun";
+  for (const [r, p] of Object.entries(COFFRE.raretes)) { x -= p; if (x < 0) { rarete = r; break; } }
+  const liste = objetsDuCoffre(rarete);
+  return { objet: liste[Math.floor(Math.random() * liste.length)], rarete };
+}
 const MULTI_NIVEAU = { facile: 1, normal: 1.5, difficile: 2 };
 
 function garageVide() {
   return { pieces: 0, niveaux: { moteur: 0, chenilles: 0, chargeur: 0, blindage: 0 }, skins: ["aucun"], skin: "aucun",
-           objets: ["aucun"], objet: "aucun", victoires: 0, parties: 0, total: 0, codes: [] };
+           objets: ["aucun"], objet: "aucun", victoires: 0, parties: 0, total: 0, codes: [], coffres: 0 };
 }
 let garage = garageVide();
 try {                                                     // on relit le garage, en vérifiant tout (les données peuvent être abîmées)
@@ -2146,6 +2183,7 @@ try {                                                     // on relit le garage,
     if (garage.objets.includes(g.objet)) garage.objet = g.objet;
     for (const k of ["victoires", "parties", "total"]) garage[k] = Math.max(0, Math.floor(Number(g[k]) || 0));
     if (Array.isArray(g.codes)) garage.codes = g.codes.filter(n => CODES_CADEAUX[n]);
+    garage.coffres = Math.max(0, Math.floor(Number(g.coffres) || 0));
   }
 } catch (e) {}
 function sauverGarage() { try { localStorage.setItem("minichars-garage", JSON.stringify(garage)); } catch (e) {} majPiecesMenu(); }
@@ -4610,6 +4648,60 @@ function dessinerObjetChar(ch, r) {
     ctx.restore();
     ctx.strokeStyle = "#ffd75a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(-1 + h, 0, r + 1, r * 0.75, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(-1 + h, 0, r + 1, r * 0.75, 0, Math.PI * 1.1, Math.PI * 1.6); ctx.stroke();
+  } else if (ch.objet === "bonhomme") {
+    ctx.fillStyle = "#f4f6fa"; ctx.beginPath(); ctx.arc(-2, 0, r * 0.85, 0, Math.PI * 2); ctx.fill();          // le gros ventre
+    ctx.beginPath(); ctx.arc(r * 0.55, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();                                  // la tête
+    ctx.strokeStyle = "rgba(0,0,0,0.15)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#ff8a1e"; ctx.beginPath(); ctx.moveTo(r * 1.05, -1); ctx.lineTo(r * 1.6, 0); ctx.lineTo(r * 1.05, 1); ctx.fill();   // la carotte
+    ctx.fillStyle = "#222"; for (const y of [-1.5, 1.5]) { ctx.beginPath(); ctx.arc(r * 0.7, y, 0.7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#d8323e"; ctx.fillRect(r * 0.05, -r * 0.6, 1.8, r * 1.2);                                    // l'écharpe
+  } else if (ch.objet === "ballon") {
+    const b = Math.sin(t * 2) * 1.5, bx = -r - 8, by = -4 + b;                // il flotte au bout de sa ficelle, derrière le char
+    ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-6, 2, bx + 3, by + 3); ctx.stroke();
+    ctx.fillStyle = "#e8323e"; ctx.beginPath(); ctx.ellipse(bx, by, 5.5, 6.2, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.5)"; ctx.beginPath(); ctx.ellipse(bx - 1.8, by - 2.2, 1.4, 2, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e8323e"; ctx.fillRect(bx + 2.5, by + 4.5, 1.5, 1.5);
+  } else if (ch.objet === "champignon") {
+    ctx.fillStyle = "#d8323e"; ctx.beginPath(); ctx.arc(0, 0, r + 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#fff"; for (const [x, y, rr] of [[0, 0, 2.6], [-4, -3.5, 1.6], [3.5, 3.5, 1.7], [4, -3, 1.3], [-3.5, 4, 1.4]]) { ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); }
+  } else if (ch.objet === "chat") {
+    ctx.fillStyle = "#f0a040";
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-1, s * r * 0.35); ctx.lineTo(-r - 2, s * (r * 0.75)); ctx.lineTo(-2, s * r * 0.9); ctx.closePath(); ctx.fill(); }   // les oreilles (vers l'arrière)
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#c9782a"; for (const y of [-2.5, 0, 2.5]) ctx.fillRect(-r * 0.7, y - 0.5, r * 0.6, 1);          // les rayures
+    ctx.fillStyle = "#3a8a3a"; for (const y of [-2.2, 2.2]) { ctx.beginPath(); ctx.ellipse(r * 0.35, y, 1.2, 1.6, 0, 0, Math.PI * 2); ctx.fill(); }   // les yeux
+    ctx.fillStyle = "#ff8fb0"; ctx.beginPath(); ctx.arc(r * 0.72, 0, 0.9, 0, Math.PI * 2); ctx.fill();               // le nez
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.5; ctx.beginPath();
+    for (const s of [-1, 1]) { ctx.moveTo(r * 0.7, s * 1); ctx.lineTo(r + 3, s * 3.5); ctx.moveTo(r * 0.7, s * 1.2); ctx.lineTo(r + 3, s * 1.5); } ctx.stroke();   // les moustaches
+  } else if (ch.objet === "fusee") {
+    const f = 3 + Math.random() * 3;                                         // la flamme qui tremble
+    ctx.fillStyle = "#ffb13b"; ctx.beginPath(); ctx.moveTo(-r - 1, -2); ctx.lineTo(-r - 1 - f, 0); ctx.lineTo(-r - 1, 2); ctx.fill();
+    ctx.fillStyle = "#f4f4f4"; ctx.beginPath(); ctx.ellipse(0, 0, r + 1, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d8323e"; ctx.beginPath(); ctx.moveTo(r * 0.55, -r * 0.42); ctx.quadraticCurveTo(r + 4, 0, r * 0.55, r * 0.42); ctx.fill();   // le nez rouge
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-r * 0.4, s * r * 0.4); ctx.lineTo(-r - 1, s * r * 0.95); ctx.lineTo(-r, s * r * 0.3); ctx.fill(); }   // les ailerons
+    ctx.fillStyle = "#4aa3df"; ctx.beginPath(); ctx.arc(1, 0, 1.6, 0, Math.PI * 2); ctx.fill();                        // le hublot
+  } else if (ch.objet === "dragon") {
+    const aile = Math.sin(t * 9) * 0.5;                                      // les ailes battent
+    ctx.fillStyle = "#2f9a5a";
+    for (const s of [-1, 1]) { ctx.save(); ctx.scale(1, s); ctx.rotate(aile * 0.4);
+      ctx.beginPath(); ctx.moveTo(-1, 1); ctx.quadraticCurveTo(-4, r + 6, -10, r + 4); ctx.quadraticCurveTo(-6, r, -7, 2); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle = "#2f9a5a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.quadraticCurveTo(-10, 4, -15, 1); ctx.stroke();   // la queue
+    ctx.fillStyle = "#48c06f"; ctx.beginPath(); ctx.ellipse(-1, 0, r * 0.7, r * 0.45, 0, 0, Math.PI * 2); ctx.fill();   // le corps
+    ctx.beginPath(); ctx.ellipse(r * 0.65, 0, 2.6, 2, 0, 0, Math.PI * 2); ctx.fill();                                   // la tête
+    ctx.fillStyle = "#ffd166"; for (const y of [-1, 1]) { ctx.beginPath(); ctx.arc(r * 0.75, y, 0.6, 0, Math.PI * 2); ctx.fill(); }
+    if (Math.sin(t * 3) > 0.7) { ctx.fillStyle = "rgba(255,140,40,0.85)"; ctx.beginPath(); ctx.moveTo(r + 1, -0.8); ctx.lineTo(r + 7, 0); ctx.lineTo(r + 1, 0.8); ctx.fill(); }   // un petit jet de feu
+  } else if (ch.objet === "diamant") {
+    const a = t * 2, h = Math.sin(t * 3) * 1;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(120,220,255,0.25)"; ctx.beginPath(); ctx.arc(0, h, r + 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();   // il brille
+    ctx.save(); ctx.translate(0, h); ctx.rotate(a);
+    ctx.fillStyle = "#7fe0ff"; ctx.strokeStyle = "#e8fbff"; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const ang = k * Math.PI / 3; ctx.lineTo(Math.cos(ang) * (r - 1), Math.sin(ang) * (r - 1)); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c4f4ff"; ctx.beginPath(); for (let k = 0; k < 6; k++) { const ang = k * Math.PI / 3; ctx.lineTo(Math.cos(ang) * (r - 4), Math.sin(ang) * (r - 4)); } ctx.closePath(); ctx.fill();
+    ctx.restore();
+    if (Math.sin(t * 5) > 0.85) { ctx.fillStyle = "#fff"; ctx.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? 0.8 : 3; ctx.lineTo(r * 0.6 + Math.cos(k * Math.PI / 4) * rr, -r * 0.6 + Math.sin(k * Math.PI / 4) * rr); } ctx.fill(); }   // une étincelle
   } else if (ch.objet === "couronne") {
     ctx.fillStyle = "#f2c230"; ctx.strokeStyle = "#8a6a12"; ctx.lineWidth = 1;
     ctx.beginPath();
@@ -5397,6 +5489,10 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.5", date: "15 décembre 2026", titre: "Les coffres mystère", points: [
+    "🎁 Nouvel onglet « Coffres » au garage : ouvrez un coffre mystère (150 pièces) !",
+    "✨ 7 objets exclusifs, introuvables ailleurs : Bonhomme de neige, Ballon rouge, Champignon (communs), Chat, Fusée (rares)… et Dragon, Diamant (LÉGENDAIRES).",
+    "📊 Les chances de chaque objet sont affichées. Pas d'objet ? Vous gagnez des pièces. Un doublon ? 75 pièces rendues." ] },
   { v: "2.4", date: "15 décembre 2026", titre: "Nouveaux skins et objets", points: [
     "🎨 7 nouveaux skins au garage : Cœurs, Tigre, Zèbre, Pixels, Éclair, Galaxie (les étoiles scintillent) et Néon (le contour défile).",
     "🎩 6 nouveaux objets : Chapeau de cowboy, Canard en plastique, Casque viking, Drapeau pirate, Aileron de requin et Auréole.",
@@ -5536,6 +5632,7 @@ function majGarage() {
     const b = document.createElement("button"); b.type = "button"; b.textContent = texte; if (classe) b.className = classe;
     b.disabled = !actif; b.addEventListener("click", action); return b;
   };
+  if (ongletGarage === "coffres") { afficherCoffres(liste, bouton); return; }
   if (ongletGarage === "ameliorations") {
     for (const [k, a] of Object.entries(AMELIORATIONS)) {
       const n = garage.niveaux[k], prix = a.prix[n];
@@ -5550,6 +5647,7 @@ function majGarage() {
       const b = equipe ? bouton("Équipé ✓", () => {}, "", false)
         : a ? bouton("Équiper", () => { garage[cle] = k; essai[cle] = null; sauverGarage(); majGarage(); })
         : o.code ? bouton("🔒 Code", () => document.getElementById("champ-code-promo").focus())
+        : o.coffre ? bouton("🎁 Coffre", () => { ongletGarage = "coffres"; majGarage(); })
         : bouton(`${o.prix} 🪙`, () => acheter(o.prix, () => { possedes.push(k); garage[cle] = k; essai[cle] = null; }, `${o.nom} acheté et équipé !`), "achat", garage.pieces >= o.prix);
       article(o.nom, o.desc, "", b, equipe);
       // un clic sur l'article (pas sur le bouton) : on l'essaie dans l'aperçu
@@ -5559,11 +5657,59 @@ function majGarage() {
         if (e.target.closest("button")) return;
         essai[cle] = essai[cle] === k || garage[cle] === k ? null : k;
         document.getElementById("garage-message").textContent = essai[cle]
-          ? `👀 Aperçu : ${o.nom}${a ? " (déjà à vous : cliquez sur « Équiper » pour le garder)" : o.code ? " — à débloquer avec un code" : ` — pas encore acheté (${o.prix} 🪙)`}` : "";
+          ? `👀 Aperçu : ${o.nom}${a ? " (déjà à vous : cliquez sur « Équiper » pour le garder)" : o.code ? " — à débloquer avec un code" : o.coffre ? ` — à trouver dans un coffre (${chanceDe(k).toFixed(1).replace(".", ",")} % de chance)` : ` — pas encore acheté (${o.prix} 🪙)`}` : "";
         majGarage();
       });
     }
   }
+}
+// L'onglet des coffres : le coffre, le bouton pour l'ouvrir, et la liste des objets avec leurs chances
+let ouvertureCoffre = null;
+function afficherCoffres(liste, bouton) {
+  const boite = document.createElement("div"); boite.className = "coffre-boite";
+  const icone = document.createElement("div"); icone.className = "coffre-icone" + (ouvertureCoffre ? " secoue" : ""); icone.textContent = ouvertureCoffre ? "🎁" : "🧰";
+  const texte = document.createElement("div"); texte.className = "coffre-texte";
+  texte.innerHTML = `<b>Coffre mystère</b><small>3 chances sur 4 d'y trouver un objet exclusif, sinon ${COFFRE.pieces[0]} à ${COFFRE.pieces[1]} pièces.
+    Un objet que vous avez déjà ? ${COFFRE.doublon} pièces rendues. Coffres ouverts : ${garage.coffres}.</small>`;
+  const b = bouton(ouvertureCoffre ? "Ouverture…" : `Ouvrir : ${COFFRE.prix} 🪙`, ouvrirCoffre, "achat", !ouvertureCoffre && garage.pieces >= COFFRE.prix);
+  boite.append(icone, texte, b); liste.appendChild(boite);
+  for (const r of ["legendaire", "rare", "commun"]) for (const k of objetsDuCoffre(r)) {
+    const d = document.createElement("div"); d.className = "article coffre-objet" + (garage.objets.includes(k) ? " porte" : "");
+    d.style.borderLeft = `4px solid ${RARETES[r].couleur}`;
+    d.innerHTML = `<div class="texte"><b></b><small></small></div><span class="chance"></span>`;
+    d.querySelector("b").textContent = OBJETS_CHAR[k].nom;
+    d.querySelector("small").textContent = `${RARETES[r].nom}${garage.objets.includes(k) ? " · ✔ déjà à vous" : ""}`;
+    d.querySelector("small").style.color = RARETES[r].couleur;
+    d.querySelector(".chance").textContent = chanceDe(k).toFixed(1).replace(".", ",") + " %";
+    d.addEventListener("click", () => { essai.objet = essai.objet === k ? null : k; majGarage(); });   // on peut l'essayer dans l'aperçu
+    if (essai.objet === k) d.classList.add("apercu");
+    liste.appendChild(d);
+  }
+  const p = document.createElement("div"); p.className = "coffre-chances";
+  p.textContent = `Pièces au lieu d'un objet : ${Math.round((1 - COFFRE.chanceObjet) * 100)} %. Tous les coffres sont payés avec les pièces gagnées en jouant (jamais avec de l'argent réel).`;
+  liste.appendChild(p);
+}
+function ouvrirCoffre() {
+  if (ouvertureCoffre || garage.pieces < COFFRE.prix) return;
+  garage.pieces -= COFFRE.prix; garage.coffres++; sauverGarage();
+  ouvertureCoffre = tirerCoffre();
+  document.getElementById("garage-message").textContent = "Le coffre s'ouvre…";
+  [330, 392, 440, 523].forEach((f, k) => setTimeout(() => son(f, 0.09, "square", 0.04), k * 220));   // roulement de suspense
+  majGarage();
+  setTimeout(() => {
+    const r = ouvertureCoffre, msg = document.getElementById("garage-message");
+    if (r.pieces) { gagnerPieces(r.pieces); msg.textContent = `🪙 Pas d'objet cette fois… mais ${r.pieces} pièces !`; son(659, 0.2, "triangle", 0.05); }
+    else if (garage.objets.includes(r.objet)) {
+      gagnerPieces(COFFRE.doublon);
+      msg.textContent = `${OBJETS_CHAR[r.objet].nom} (${RARETES[r.rarete].nom}) : vous l'avez déjà ! ${COFFRE.doublon} pièces rendues.`;
+      son(523, 0.2, "triangle", 0.05);
+    } else {
+      garage.objets.push(r.objet); sauverGarage(); essai.objet = r.objet;   // on le montre tout de suite dans l'aperçu
+      msg.textContent = `🎉 ${RARETES[r.rarete].nom.toUpperCase()} : ${OBJETS_CHAR[r.objet].nom} ! Il est à vous (onglet Objets → « Équiper »).`;
+      melodieArcEnCiel();
+    }
+    ouvertureCoffre = null; majGarage();
+  }, 1200);
 }
 function acheter(prix, effet, message) {
   if (garage.pieces < prix) return;
