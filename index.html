@@ -2611,6 +2611,13 @@ function destinationNuit(ch) {
   }
   return m.patrouille || null;
 }
+// La nuit, un char n'est DESSINÉ que s'il est dans notre lumière (ou si c'est l'un de nos chars).
+// Hors de la lumière : ni le char, ni son nom, ni sa barre de vie, ni ses effets.
+function visibleLaNuit(ch) {
+  if (config.nuit === "non" || demo || !(etat === "jeu" || etat === "fin" || etat === "pause")) return true;
+  const sources = sourcesDeLumiere();
+  return sources.includes(ch) || sources.some(s => eclairePar(s, ch));
+}
 // Est-ce que la lumière du char « ch » éclaire « cible » ? (son cercle, et ses phares en mode « Nuit avec phares »)
 function eclairePar(ch, cible) {
   const d = Math.hypot(cible.x - ch.x, cible.y - ch.y);
@@ -3895,6 +3902,7 @@ function avecCouleurArcEnCiel(ch, dessin) {
 }
 function dessinerChar(ch) { avecCouleurArcEnCiel(ch, dessinerCharNormal); }
 function dessinerCharNormal(ch) {
+  if (!visibleLaNuit(ch)) return;   // la nuit : invisible s'il n'est pas dans notre lumière
   if (ch.mort) return;
   if (ch.invincible > 0 && Math.floor(performance.now() / 100) % 2 === 0) return; // clignote
   ctx.save();
@@ -3946,6 +3954,7 @@ function dessinerBarreVie(x, y, largeur, ratio) {
 // Caché dans un buisson ? On n'affiche rien, sinon la barre trahirait sa position !
 // hausse = de combien de pixels on remonte l'étiquette (en fausse 3D, le char est plus "haut")
 function dessinerEtiquette(ch, hausse = 0) {
+  if (!visibleLaNuit(ch)) return;   // la nuit : invisible s'il n'est pas dans notre lumière
   if (ch.mort || caseEn(ch.x, ch.y) === "v") return;
   const y = ch.y - hausse;
   dessinerBarreVie(ch.x - 15, y - 23, 30, ch.pv / ch.pvMax);
@@ -4062,6 +4071,7 @@ function dessinerBonus(b, hauteur = 0) {
 }
 // Effets visibles sur un char : flammes de nitro, éclaboussures de boue
 function dessinerEffetsChar(ch, hausse = 0) {
+  if (!visibleLaNuit(ch)) return;   // la nuit : invisible s'il n'est pas dans notre lumière
   if (ch.mort) return;
   const y = ch.y - hausse;
   if (ch.arcEnCiel > 0) {
@@ -4387,6 +4397,7 @@ function couche(ch, z, dessin) {
 }
 function dessinerChar3D(ch) { avecCouleurArcEnCiel(ch, dessinerChar3DNormal); }
 function dessinerChar3DNormal(ch) {
+  if (!visibleLaNuit(ch)) return;   // la nuit : invisible s'il n'est pas dans notre lumière
   if (ch.mort) return;
   if (ch.invincible > 0 && Math.floor(performance.now() / 100) % 2 === 0) return;
   if (tex("char")) {
@@ -5290,6 +5301,9 @@ chargerCartesPerso();
    la cloche affiche une pastille rouge avec le nombre de versions pas encore lues.
    Pour annoncer une nouveauté : ajouter une version EN HAUT de la liste. */
 const VERSIONS = [
+  { v: "2.3.3", date: "15 décembre 2026", titre: "Invisibles dans le noir", points: [
+    "👻 La nuit, les autres chars sont totalement invisibles… sauf quand votre lumière les éclaire.",
+    "🔦 Balayez l'arène avec vos phares pour les débusquer !" ] },
   { v: "2.3.2", date: "15 décembre 2026", titre: "Les bots aussi sont dans le noir", points: [
     "🤖 La nuit, un bot ne vous voit que si SA lumière vous éclaire (son petit cercle, ou ses phares).",
     "🔦 Sinon il patrouille au hasard… Restez hors de son cône de phares pour l'approcher par surprise !",
